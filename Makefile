@@ -10,3 +10,7 @@ test:
 .PHONY: demo-security
 demo-security:
 	@$(PYTHON) -m demo_security
+
+.PHONY: demo-live
+demo-live:
+	@$(PYTHON) -c 'from assistant import live_demo; live_demo()'

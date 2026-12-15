@@ -1,7 +1,9 @@
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from provider import OpenAIProvider, ProviderError
 from security import redact, scan
 
 SEVERITIES = ("Critical", "High", "Medium", "Low")
@@ -91,11 +93,28 @@ def review(body, diff, provider, *, scanner=scan):
         return Review(body, "本地扫描或脱敏未完成，已跳过 AI 请求。")
     try:
         data = parse_response(provider.generate(safe_diff))
+    except ProviderError as error:
+        return Review(body, f"AI 审查未完成，{error}。")
     except TimeoutError:
         return Review(body, "AI 审查未完成，模型请求超时。")
     except ValueError:
         return Review(body, "AI 审查未完成，无法读取有效的模型结果。")
     return Review(update_description(body, data), render(data["findings"]))
+
+
+def live_demo():
+    try:
+        provider = OpenAIProvider(
+            os.environ["OPENAI_BASE_URL"].strip(),
+            os.environ["OPENAI_API_KEY"].strip(),
+            os.environ["OPENAI_MODEL"].strip(),
+        )
+    except (KeyError, ValueError):
+        print("已跳过真实请求，请检查 OPENAI_BASE_URL、OPENAI_API_KEY 和 OPENAI_MODEL。")
+        return
+    diff = (FIXTURES / "orders.diff").read_text()
+    result = review("作者说明：请关注兼容性。", diff, provider)
+    print(f"{result.body}\n\n{result.comment}")
 
 
 def demo():

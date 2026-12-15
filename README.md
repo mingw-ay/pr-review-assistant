@@ -33,3 +33,22 @@ echo '{"diff":"","base":{"demo-lib":"1.0"},"head":{"demo-lib":"2.0"}}' | python3
 本地规则仅覆盖部分凭证前缀和敏感字段赋值，无法保证识别所有秘密。依赖检查仅使用 `fixtures/security/advisories.json` 中虚构的精确版本样本，不解析锁文件、不查询在线漏洞库。两者仅用于演示。
 
 后续可向 `gate` 和 `review` 传入同一 `scanner` 适配器。它接收完整 diff，返回匹配原值的集合或列表，无匹配时返回空集合，工具异常时抛出异常。CI 应使用可信版本的规则和扫描代码。
+
+## 手动验证真实模型
+
+仅 `make demo-live` 发起真实请求，可能产生费用。使用 macOS 的 zsh 运行以下命令，在提示时粘贴密钥。子 shell 退出后不保留本次设置。
+
+```zsh
+(
+  export OPENAI_BASE_URL=https://api.deepseek.com
+  export OPENAI_MODEL=deepseek-flash
+  read -rs 'OPENAI_API_KEY?DeepSeek API key: ' || exit 1
+  echo
+  export OPENAI_API_KEY
+  make demo-live
+)
+```
+
+已设置上述三个环境变量时直接运行 `make demo-live`。它仅对 `fixtures/orders.diff` 进行一次审查，不读取当前 Git 变更。输出包含 PR 描述与审查评论，真实结果可能因模型而异。
+
+接口使用 Python 标准库，通过 HTTPS 向基础地址追加 `/chat/completions`，要求模型支持 JSON Object 模式。基础地址可包含 `/v1`，请仅使用可信服务。网络操作超时为 60 秒，不自动重试。失败时保留原文并显示提示，请根据输出判断是否成功。默认演示与测试始终离线。
