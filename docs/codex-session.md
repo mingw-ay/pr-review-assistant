@@ -1293,6 +1293,8 @@ feat: integrate advisory PR reviews and independent security gate in GitHub Acti
 >
 > </details>
 
+</details>
+
 ## 最后一轮独立 Code Review 已完成 ✅
 
 本次由 3 个独立 Subagent 并行审查，严格限定 P0、P1 范围。
