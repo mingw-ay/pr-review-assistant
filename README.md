@@ -2,7 +2,14 @@
 
 每次推送 PR 时，助手更新变更摘要和一条审查评论。高风险发现交给 Reviewer 判断。独立的安全门禁负责拦截密钥泄露和新增的 High / Critical 依赖漏洞。
 
+| 演示 PR | AI Assistant | Security Gate | 合并结果 |
+| --- | --- | --- | --- |
+| [#1 订单查询越权](https://github.com/mingw-ay/pr-review-assistant/pull/1) | 标记 `Critical`，提醒人工复核 | 通过 | AI 告警不阻断合并 |
+| [#2 非豁免假密钥](https://github.com/mingw-ay/pr-review-assistant/pull/2) | 审查脱敏后的内容 | 检出假密钥，检查失败 | Security Gate 强制阻断合并 |
+
 **一分钟体验**　在仓库根目录运行 `make demo` 和 `make demo-security`。两条命令都只用 Python 标准库，无需 API Key、联网或扫描器二进制。
+
+[Codex 开发会话记录](docs/codex-session.md) 记录了从讨论两条工作流的职责到实现和审查的过程。
 
 ## DeepSeek Flash 真实审查
 
