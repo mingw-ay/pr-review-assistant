@@ -1,0 +1,6 @@
+{
+  "summary": "去除用户名首尾空格",
+  "changes": "在 normalize 中调用 strip()，保留名称内部的空格。",
+  "tests": "覆盖空串、全空格和带内部空格的用户名。",
+  "findings": []
+}

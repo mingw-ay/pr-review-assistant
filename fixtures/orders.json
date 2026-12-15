@@ -1,0 +1,23 @@
+{
+  "summary": "调整订单详情的查询范围",
+  "changes": "从当前用户的订单集合改为按订单 ID 查询全部订单。",
+  "tests": "验证本人、其他用户及不存在的订单 ID。",
+  "findings": [
+    {
+      "severity": "Low",
+      "confidence": 0.55,
+      "title": "重命名参数",
+      "location": "orders.py:1",
+      "evidence": "user 参数在函数体内不再使用。",
+      "suggestion": "检查调用方是否依赖该参数名。"
+    },
+    {
+      "severity": "High",
+      "confidence": 0.94,
+      "title": "可能缺少订单归属校验",
+      "location": "orders.py:2",
+      "evidence": "查询移除了用户范围限制，当前变更中未见替代校验。",
+      "suggestion": "确认上游是否验证订单归属，并补充跨用户访问测试。"
+    }
+  ]
+}

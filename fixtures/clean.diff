@@ -1,0 +1,7 @@
+diff --git a/users.py b/users.py
+--- a/users.py
++++ b/users.py
+@@ -1,2 +1,2 @@
+ def normalize(name):
+-    return name
++    return name.strip()
