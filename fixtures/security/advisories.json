@@ -1,0 +1,5 @@
+[
+  {"id": "DEMO-001", "package": "demo-lib", "versions": ["1.0", "1.1"], "severity": "High"},
+  {"id": "DEMO-002", "package": "demo-lib", "versions": ["2.0"], "severity": "Critical"},
+  {"id": "DEMO-003", "package": "demo-util", "versions": ["1.0"], "severity": "Medium"}
+]

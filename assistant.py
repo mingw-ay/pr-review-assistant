@@ -2,6 +2,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from security import redact, scan
+
 SEVERITIES = ("Critical", "High", "Medium", "Low")
 MIN_CONFIDENCE = 0.8
 MAX_FINDINGS = 5
@@ -82,9 +84,13 @@ def update_description(body, data):
     return body
 
 
-def review(body, diff, provider):
+def review(body, diff, provider, *, scanner=scan):
     try:
-        data = parse_response(provider.generate(diff))
+        safe_diff = redact(diff, scanner)
+    except Exception:
+        return Review(body, "本地扫描或脱敏未完成，已跳过 AI 请求。")
+    try:
+        data = parse_response(provider.generate(safe_diff))
     except TimeoutError:
         return Review(body, "AI 审查未完成，模型请求超时。")
     except ValueError:

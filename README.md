@@ -14,3 +14,22 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 make test
 ```
+
+## 离线安全门禁
+
+运行 `make demo-security` 查看 9 个门禁场景和 AI 脱敏结果。演示逐项校验预期退出码，全部符合预期时成功退出。无需 Gitleaks、联网或其他扫描工具。
+
+单次门禁使用 `python3 -m security`，从标准输入读取一个 JSON 对象。下面的例子应返回 1。
+
+```sh
+echo '{"diff":"","base":{"demo-lib":"1.0"},"head":{"demo-lib":"2.0"}}' | python3 -m security
+```
+
+- `diff` 为 Git 统一差异文本。门禁检查新增行，示例文件与测试目录照常检查。仅豁免明确占位符和指定路径中登记的完整测试值。
+- `base` 和 `head` 分别是基线和 PR 的依赖快照，每个包对应一个确切版本字符串。按规范化包名和漏洞 ID 比较，仅阻断新增 High 或 Critical。版本变化仍命中同一漏洞时放行。
+- 退出码 0 表示通过，1 表示命中规则，2 表示检查无法完成。门禁报告首个阻断原因。
+- AI 请求前扫描整个 diff，包括删除行和上下文。对识别出的值全局替换并检查残留，即使门禁豁免的测试凭证也会脱敏。扫描失败时保留原文并跳过模型请求。
+
+本地规则仅覆盖部分凭证前缀和敏感字段赋值，无法保证识别所有秘密。依赖检查仅使用 `fixtures/security/advisories.json` 中虚构的精确版本样本，不解析锁文件、不查询在线漏洞库。两者仅用于演示。
+
+后续可向 `gate` 和 `review` 传入同一 `scanner` 适配器。它接收完整 diff，返回匹配原值的集合或列表，无匹配时返回空集合，工具异常时抛出异常。CI 应使用可信版本的规则和扫描代码。

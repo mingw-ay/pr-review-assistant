@@ -6,3 +6,7 @@ demo:
 
 test:
 	$(PYTHON) -m pytest -q
+
+.PHONY: demo-security
+demo-security:
+	@$(PYTHON) -m demo_security
