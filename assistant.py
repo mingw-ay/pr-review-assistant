@@ -74,8 +74,11 @@ def update_description(body, data):
         f"## {data['summary']}\n\n{data['changes']}\n\n"
         f"**测试建议**  {data['tests']}"
     )
+    return merge_block(body, f"<!-- ai-summary:start -->\n{description}\n<!-- ai-summary:end -->")
+
+
+def merge_block(body, block):
     start, end = "<!-- ai-summary:start -->", "<!-- ai-summary:end -->"
-    block = f"{start}\n{description}\n{end}"
     before, marker, rest = body.partition(start)
     _, closed, after = rest.partition(end)
     if not marker and end not in body:
@@ -102,13 +105,17 @@ def review(body, diff, provider, *, scanner=scan):
     return Review(update_description(body, data), render(data["findings"]))
 
 
+def configured_provider():
+    return OpenAIProvider(
+        os.environ["OPENAI_BASE_URL"].strip(),
+        os.environ["OPENAI_API_KEY"].strip(),
+        os.environ["OPENAI_MODEL"].strip(),
+    )
+
+
 def live_demo():
     try:
-        provider = OpenAIProvider(
-            os.environ["OPENAI_BASE_URL"].strip(),
-            os.environ["OPENAI_API_KEY"].strip(),
-            os.environ["OPENAI_MODEL"].strip(),
-        )
+        provider = configured_provider()
     except (KeyError, ValueError):
         print("已跳过真实请求，请检查 OPENAI_BASE_URL、OPENAI_API_KEY 和 OPENAI_MODEL。")
         return
