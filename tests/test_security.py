@@ -135,3 +135,48 @@ def test_invalid_scanner_output_is_not_a_clean_scan():
     review("", "diff", provider, scanner=invalid)
     assert not provider.requests
     assert gate("", {}, {}, scanner=invalid).code == 2
+
+
+@pytest.mark.parametrize("separator", ["\r", "\u2028", "\v"])
+def test_git_added_line_covers_secrets_after_embedded_separators(separator):
+    diff = patch(".env.example", "replace-me" + separator + TOKEN)
+    assert gate(diff, {}, {}).code == 1
+
+
+def test_environment_default_secret_is_blocked_and_redacted_everywhere():
+    fallback = "SyntheticFallback12345"
+    diff = patch(".env.example", "${" + FIELD + ":-" + fallback + "}") + "+echo " + fallback
+    provider = Capture()
+    review("", diff, provider)
+    assert gate(diff, {}, {}).code == 1
+    assert fallback not in provider.requests[0]
+
+
+@pytest.mark.parametrize("change", [
+    "+def login(password: str):",
+    "+    self.token = token",
+    """ token: str
++print(str(name))""",
+])
+def test_python_parameter_declarations_and_forwarding_are_not_credentials(change):
+    diff = "+++ b/auth.py\n@@ -1 +1 @@\n" + change
+    assert gate(diff, {}, {}).code == 0
+
+
+def test_typed_password_default_is_still_blocked_and_masked():
+    value = "SyntheticPassword123"
+    parameter = "password"
+    diff = f'+def login({parameter}: str = "{value}"):'
+    provider = Capture()
+    review("", diff, provider)
+    assert gate(diff, {}, {}).code == 1
+    assert value not in provider.requests[0]
+
+
+def test_python_environment_default_is_not_sent_to_model():
+    value = "SyntheticFallback12345"
+    diff = f'+key = os.getenv("{FIELD}", "{value}")'
+    provider = Capture()
+    review("", diff, provider)
+    assert gate(diff, {}, {}).code == 1
+    assert value not in provider.requests[0]

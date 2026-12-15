@@ -16,14 +16,33 @@ PLACEHOLDERS = {"your-api-key-here", "replace-me", "your-token-here"}
 
 def scan(text):
     tokens = re.findall(r"(?:sk-|gh[pousr]_|github_pat_)[\w-]{16,}", text)
-    assignments = re.finditer(
-        r"(?i)\b\w*(?:api_?key|token|password|secret)\b[\"']?[ \t]*[:=](?!=)[ \t]*"
-        r"""(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"',;]+))""", text
+    field_name = r"\b\w*(?:api_?key|token|password|secret)\b"
+    defaults = re.finditer(
+        rf"""(?i)\bos\.(?:getenv|environ\.get)\(\s*["']{field_name}["']\s*,\s*"""
+        r"""(?:default\s*=\s*)?(["'])([^\n]+?)\1\s*\)""", text
     )
     values = set(tokens)
+    values.update(match[2] for match in defaults)
+    assignments = re.finditer(
+        rf"""(?i){field_name}["']?[ \t]*"""
+        r"(?::[ \t]*(?:str|bytes|Optional\[str\])[ \t]*=|[:=])(?!=)[ \t]*"
+        r"""(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"',;]+))""", text
+    )
     for match in assignments:
         value = match[match.lastindex]
-        if match[3] and value.startswith(("os.getenv(", "os.environ[", "${")):
+        if match[3]:
+            prefix = text[text.rfind("\n", 0, match.start()) + 1:match.start()]
+            field = match[0][:match.start(3) - match.start()].rstrip()
+            if field.endswith(":") and re.fullmatch(r"(?:str|bytes|Optional\[str\])[),:]*", value):
+                continue
+            if prefix.endswith(("self.", "cls.")) and field.endswith("=") and value == field[:-1].strip():
+                continue
+        if re.fullmatch(r"\$\{[A-Za-z_]\w*\}", value):
+            continue
+        fallback = re.fullmatch(r"\$\{[A-Za-z_]\w*:?[-=](.+)\}", value)
+        if fallback:
+            value = fallback[1]
+        if match[3] and value.startswith(("os.getenv(", "os.environ[")):
             continue
         if value != "sk-":
             values.add(value)
@@ -84,7 +103,7 @@ def gate(diff, base, head, *, scanner=scan):
 def check_additions(diff, values):
     path = "unknown"
     in_hunk = False
-    for line in diff.splitlines():
+    for line in diff.split("\n"):  # Git prefixes LF-delimited lines only.
         if line.startswith("diff --git "):
             in_hunk = False
             path = "unknown"

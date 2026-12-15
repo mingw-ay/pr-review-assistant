@@ -118,3 +118,10 @@ def test_ambiguous_markers_do_not_swallow_author_text():
     diff = Path("fixtures/clean.diff").read_text()
     body = "<!-- ai-summary:start -->作者误贴了标记\n" + review("", diff, MockProvider()).body
     assert review(body, diff, MockProvider()).body == body
+
+
+@pytest.mark.parametrize("wrapper", ["```md\n{}\n```", "~~~\n{}\n~~~", "`{}`"])
+def test_documented_markers_do_not_overwrite_author_example(wrapper):
+    body = wrapper.format("<!-- ai-summary:start -->\n作者手写示例\n<!-- ai-summary:end -->")
+    diff = Path("fixtures/clean.diff").read_text()
+    assert review(body, diff, MockProvider()).body == body

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -80,10 +81,24 @@ def update_description(body, data):
 def merge_block(body, block):
     start, end = "<!-- ai-summary:start -->", "<!-- ai-summary:end -->"
     before, marker, rest = body.partition(start)
-    _, closed, after = rest.partition(end)
+    content, closed, after = rest.partition(end)
     if not marker and end not in body:
         return body + "\n\n" + block if body else block
     if closed and body.count(start) == body.count(end) == 1:
+        # Only replace standalone markers outside Markdown code examples.
+        if (before and not before.endswith("\n")) or (after and not after.startswith(("\n", "\r\n"))):
+            return body
+        if not content.startswith(("\n", "\r\n")) or not content.endswith("\n"):
+            return body
+        fence = None
+        for line in before.splitlines():
+            if fence:
+                if line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                    fence = None
+            elif opening := re.match(r"^ {0,3}(`{3,}|~{3,})", line):
+                fence = opening[1]
+        if fence:
+            return body
         return before + block + after
     # Ambiguous markers: preserve the entire author text.
     return body
